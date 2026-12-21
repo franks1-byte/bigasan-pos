@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bigasan POS — Rice Store Sales, Stock &amp; Utang</title>
+  <meta name="description" content="Point of sale for a rice retail store: sell by kilo or sack, track stock per variety, utang, and daily profit.">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <strong id="storeName">Bigasan ni Aling Nena</strong>
+        <small id="today"></small>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-view="sell" aria-selected="true">Benta</button>
+      <button class="tab" role="tab" data-view="stock">Stock</button>
+      <button class="tab" role="tab" data-view="utang">Utang</button>
+      <button class="tab" role="tab" data-view="report">Report</button>
+      <button class="tab" role="tab" data-view="board">Price board</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- SELL -->
+    <section class="view" id="view-sell">
+      <div class="sell-layout">
+        <div>
+          <div class="section-head">
+            <h1>Pili og bugas</h1>
+            <p class="muted">Tap a variety, then choose kilos or a whole sack.</p>
+          </div>
+          <div class="product-grid" id="productGrid"></div>
+        </div>
+
+        <aside class="cart card" id="cartPanel" aria-label="Current order">
+          <div class="cart-head">
+            <h2>Order</h2>
+            <button class="btn btn-ghost btn-sm" id="clearCart" type="button">Clear</button>
+          </div>
+          <ul class="cart-lines" id="cartLines"></ul>
+          <p class="empty" id="cartEmpty">No items yet. Tap a rice variety to add.</p>
+          <div class="cart-total">
+            <span>Total</span>
+            <strong id="cartTotal">₱0.00</strong>
+          </div>
+          <fieldset class="pay">
+            <legend>Payment</legend>
+            <div class="segmented" id="payMethod">
+              <label><input type="radio" name="pay" value="cash" checked> Cash</label>
+              <label><input type="radio" name="pay" value="gcash"> GCash</label>
+              <label><input type="radio" name="pay" value="utang"> Utang</label>
+            </div>
+            <div class="field" id="cashField">
+              <label for="cashIn">Cash received</label>
+              <input id="cashIn" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+              <small id="changeOut" class="hint">Change: ₱0.00</small>
+            </div>
+            <div class="field hidden" id="refField">
+              <label for="gcashRef">GCash reference no.</label>
+              <input id="gcashRef" type="text" inputmode="numeric" placeholder="13 digits">
+            </div>
+            <div class="field hidden" id="utangField">
+              <label for="utangName">Customer</label>
+              <input id="utangName" type="text" list="customerList" placeholder="e.g. Manang Lorna">
+              <datalist id="customerList"></datalist>
+            </div>
+          </fieldset>
+          <button class="btn btn-primary btn-block" id="checkout" type="button" disabled>Complete sale</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STOCK -->
+    <section class="view hidden" id="view-stock">
+      <div class="section-head row">
+        <div>
+          <h1>Stock per variety</h1>
+          <p class="muted">Cost is a weighted average of every sack received.</p>
+        </div>
+        <button class="btn btn-primary" id="addVariety" type="button">Add variety</button>
+      </div>
+      <div class="table-wrap card">
+        <table>
+          <thead>
+            <tr><th>Variety</th><th class="num">On hand</th><th class="num">Avg cost/kg</th><th class="num">Retail/kg</th><th class="num">Sack (50 kg)</th><th class="num">Margin/kg</th><th></th></tr>
+          </thead>
+          <tbody id="stockRows"></tbody>
+        </table>
+      </div>
+      <h2 class="sub">Recent deliveries</h2>
+      <ul class="log card" id="deliveryLog"></ul>
+    </section>
+
+    <!-- UTANG -->
+    <section class="view hidden" id="view-utang">
+      <div class="section-head">
+        <h1>Utang</h1>
+        <p class="muted">Balances from sales marked as utang. Record payments as they come in.</p>
+      </div>
+      <div class="kpis" id="utangKpis"></div>
+      <div class="utang-list" id="utangList"></div>
+    </section>
+
+    <!-- REPORT -->
+    <section class="view hidden" id="view-report">
+      <div class="section-head row">
+        <div>
+          <h1>Daily report</h1>
+          <p class="muted">Sales, kilos sold and gross profit for the chosen day.</p>
+        </div>
+        <div class="field inline">
+          <label for="reportDate">Day</label>
+          <input id="reportDate" type="date">
+        </div>
+      </div>
+      <div class="kpis" id="reportKpis"></div>
+      <div class="report-grid">
+        <div class="card">
+          <h2 class="card-title">Kilos sold per variety</h2>
+          <div id="kiloBars" class="bars"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Sales</h2>
+          <ul class="log" id="salesLog"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOARD -->
+    <section class="view hidden" id="view-board">
+      <div class="board" id="board">
+        <div class="board-head">
+          <h1 id="boardTitle">Presyo sa Bugas Karon</h1>
+          <button class="btn btn-ghost btn-sm" id="fullscreen" type="button">Full screen</button>
+        </div>
+        <div class="board-rows" id="boardRows"></div>
+        <p class="board-foot">Presyo kada kilo · Sako (50 kg) naa sab · GCash accepted</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quantity dialog -->
+  <dialog id="qtyDialog" aria-labelledby="qtyTitle">
+    <form method="dialog" id="qtyForm">
+      <h2 id="qtyTitle">Add</h2>
+      <p class="muted" id="qtyInfo"></p>
+      <div class="segmented" id="qtyUnit">
+        <label><input type="radio" name="unit" value="kg" checked> By kilo</label>
+        <label><input type="radio" name="unit" value="sack"> By sack</label>
+      </div>
+      <div class="quick" id="quickKg">
+        <button type="button" data-kg="1">1 kg</button>
+        <button type="button" data-kg="2">2 kg</button>
+        <button type="button" data-kg="3">3 kg</button>
+        <button type="button" data-kg="5">5 kg</button>
+        <button type="button" data-kg="10">10 kg</button>
+        <button type="button" data-kg="25">25 kg</button>
+      </div>
+      <div class="field">
+        <label for="qtyValue" id="qtyLabel">Kilos</label>
+        <input id="qtyValue" type="number" inputmode="decimal" min="0.25" step="0.25" value="1" required>
+        <small class="hint" id="qtyPreview"></small>
+        <small class="error" id="qtyError" role="alert"></small>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate type="submit">Cancel</button>
+        <button class="btn btn-primary" id="qtyAdd" value="add" type="submit">Add to order</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delivery / edit variety dialog -->
+  <dialog id="varDialog" aria-labelledby="varTitle">
+    <form method="dialog" id="varForm">
+      <h2 id="varTitle">Variety</h2>
+      <div class="grid-2">
+        <div class="field span-2">
+          <label for="vName">Name</label>
+          <input id="vName" required placeholder="e.g. Dinorado">
+        </div>
+        <div class="field">
+          <label for="vRetail">Retail per kg (₱)</label>
+          <input id="vRetail" type="number" min="1" step="any" required>
+        </div>
+        <div class="field">
+          <label for="vSack">Sack price, 50 kg (₱)</label>
+          <input id="vSack" type="number" min="1" step="any" required>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate type="submit">Cancel</button>
+        <button class="btn btn-primary" value="save" type="submit">Save variety</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recvDialog" aria-labelledby="recvTitle">
+    <form method="dialog" id="recvForm">
+      <h2 id="recvTitle">Receive delivery</h2>
+      <p class="muted" id="recvInfo"></p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="rSacks">Sacks received</label>
+          <input id="rSacks" type="number" min="1" step="1" value="1" required>
+        </div>
+        <div class="field">
+          <label for="rCost">Cost per sack (₱)</label>
+          <input id="rCost" type="number" min="1" step="any" required>
+        </div>
+        <div class="field span-2">
+          <label for="rSupplier">Supplier</label>
+          <input id="rSupplier" placeholder="e.g. Bukidnon Rice Mill">
+        </div>
+      </div>
+      <small class="hint" id="recvPreview"></small>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate type="submit">Cancel</button>
+        <button class="btn btn-primary" value="save" type="submit">Add to stock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="payDialog" aria-labelledby="payTitle">
+    <form method="dialog" id="payForm">
+      <h2 id="payTitle">Record payment</h2>
+      <p class="muted" id="payInfo"></p>
+      <div class="field">
+        <label for="payAmt">Amount paid (₱)</label>
+        <input id="payAmt" type="number" min="1" step="any" required>
+        <small class="error" id="payError" role="alert"></small>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate type="submit">Cancel</button>
+        <button class="btn btn-primary" value="save" type="submit">Record payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <a class="btn btn-primary cart-jump" id="cartJump" href="#cartPanel"><span id="cartJumpCount">0 items</span><span id="cartJumpTotal">₱0.00</span></a>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
