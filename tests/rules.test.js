@@ -22,3 +22,10 @@ test('quantity checks', () => {
   assert.equal(rules.quantityError('sack', 1, 49), 'stock');
   assert.equal(rules.quantityError('kg', 10, 10), '');
 });
+
+test('exact cash is enough even with centavo prices', () => {
+  assert.ok(45.1 * 3 + 58.3 > 193.6);               // plain math is off by a hair
+  const lines = [{ amount: rules.amount({ retail: 45.1 }, 'kg', 3) }, { amount: 58.3 }];
+  assert.equal(rules.orderTotal(lines), 193.6);
+  assert.equal(rules.amount({ retail: 45.5 }, 'kg', 0.25), 11.38);
+});

@@ -110,7 +110,7 @@
   });
 
   function renderCart() {
-    const total = cart.reduce((a, l) => a + l.amount, 0);
+    const total = rules.orderTotal(cart);
     $('#cartLines').innerHTML = cart.map((l, i) => `<li class="cart-line">
       <span>${esc(l.name)}<small>${l.unit === 'sack' ? `${l.qty} sack${l.qty > 1 ? 's' : ''} (${kg(l.kg)})` : `${kg(l.kg)} × ${peso(l.amount / l.kg)}`}</small></span>
       <strong>${peso(l.amount)}</strong>
@@ -134,7 +134,7 @@
   function method() { return $('input[name="pay"]:checked').value; }
   function updatePay() {
     const m = method();
-    const total = cart.reduce((a, l) => a + l.amount, 0);
+    const total = rules.orderTotal(cart);
     $('#cashField').classList.toggle('hidden', m !== 'cash');
     $('#refField').classList.toggle('hidden', m !== 'gcash');
     $('#utangField').classList.toggle('hidden', m !== 'utang');
@@ -156,7 +156,7 @@
       const v = byId(l.vid);
       return { ...l, cost: l.kg * v.avgCost };
     });
-    const total = lines.reduce((a, l) => a + l.amount, 0);
+    const total = rules.orderTotal(lines);
     const s = { id: uid(), ts: Date.now(), lines, total, method: m };
     if (m === 'gcash') s.ref = $('#gcashRef').value.trim();
     if (m === 'utang') s.customer = $('#utangName').value.trim();
@@ -221,7 +221,7 @@
     if (err) return;
     const amount = rules.amount(qtyVar, u, q);
     const same = cart.find(l => l.vid === qtyVar.id && l.unit === u);
-    if (same) { same.qty += q; same.kg += k; same.amount += amount; }
+    if (same) { same.qty += q; same.kg += k; same.amount = rules.centavos(same.amount + amount); }
     else cart.push({ vid: qtyVar.id, name: qtyVar.name, unit: u, qty: q, kg: k, amount });
     renderCart(); renderProducts();
   });
