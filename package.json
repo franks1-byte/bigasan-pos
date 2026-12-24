@@ -1,0 +1,7 @@
+{
+  "name": "bigasan-pos",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

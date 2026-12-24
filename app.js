@@ -4,7 +4,8 @@
   'use strict';
 
   const KEY = 'bigasan-pos-v1';
-  const SACK_KG = 50;
+  const rules = window.BigasanRules;
+  const { SACK_KG } = rules;
   const LOW_KG = 25;
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -186,13 +187,13 @@
   function qtyCheck() {
     const u = unit();
     const q = +$('#qtyValue').value;
-    const k = u === 'sack' ? q * SACK_KG : q;
     const left = qtyVar.stockKg - reservedKg(qtyVar.id);
-    let err = '';
-    if (!(q > 0)) err = 'Enter a quantity above zero.';
-    else if (u === 'sack' && !Number.isInteger(q)) err = 'Sacks are sold whole. Use kilos for part of a sack.';
-    else if (k > left) err = `Only ${kg(left)} left of ${qtyVar.name}.`;
-    return { u, q, k, err };
+    const err = {
+      zero: 'Enter a quantity above zero.',
+      'part-sack': 'Sacks are sold whole. Use kilos for part of a sack.',
+      stock: `Only ${kg(left)} left of ${qtyVar.name}.`,
+    }[rules.quantityError(u, q, left)] || '';
+    return { u, q, k: rules.kilos(u, q), err };
   }
   function syncQty() {
     const u = unit();
@@ -201,7 +202,7 @@
     $('#qtyValue').min = u === 'sack' ? 1 : 0.25;
     $('#quickKg').classList.toggle('hidden', u === 'sack');
     const { q, k, err } = qtyCheck();
-    const amount = u === 'sack' ? q * qtyVar.sack : q * qtyVar.retail;
+    const amount = rules.amount(qtyVar, u, q);
     $('#qtyPreview').textContent = err ? '' : `${kg(k)} = ${peso(amount)}${u === 'sack' ? ` (saves ${peso(k * qtyVar.retail - amount)} vs per kilo)` : ''}`;
     $('#qtyError').textContent = err;
     $('#qtyAdd').disabled = !!err;
@@ -218,7 +219,7 @@
     if ($('#qtyDialog').returnValue !== 'add') return;
     const { u, q, k, err } = qtyCheck();
     if (err) return;
-    const amount = u === 'sack' ? q * qtyVar.sack : q * qtyVar.retail;
+    const amount = rules.amount(qtyVar, u, q);
     const same = cart.find(l => l.vid === qtyVar.id && l.unit === u);
     if (same) { same.qty += q; same.kg += k; same.amount += amount; }
     else cart.push({ vid: qtyVar.id, name: qtyVar.name, unit: u, qty: q, kg: k, amount });
@@ -289,7 +290,7 @@
   function recvPreview() {
     const s = +$('#rSacks').value || 0; const c = +$('#rCost').value || 0;
     const newKg = recvVar.stockKg + s * SACK_KG;
-    const avg = newKg ? (recvVar.stockKg * recvVar.avgCost + s * c) / newKg : 0;
+    const avg = rules.averageCost(recvVar.stockKg, recvVar.avgCost, s, c);
     $('#recvPreview').textContent = s && c ? `Total ${peso(s * c)} · new stock ${kg(newKg)} · new average ${peso(avg)}/kg` : '';
   }
   ['#rSacks', '#rCost'].forEach(s => $(s).addEventListener('input', recvPreview));
@@ -298,7 +299,7 @@
     const sacks = Math.floor(+$('#rSacks').value); const cost = +$('#rCost').value;
     if (!(sacks > 0) || !(cost > 0)) return;
     const addKg = sacks * SACK_KG;
-    recvVar.avgCost = (recvVar.stockKg * recvVar.avgCost + sacks * cost) / (recvVar.stockKg + addKg);
+    recvVar.avgCost = rules.averageCost(recvVar.stockKg, recvVar.avgCost, sacks, cost);
     recvVar.stockKg += addKg;
     DB.deliveries.push({ ts: Date.now(), vid: recvVar.id, name: recvVar.name, sacks, costPerSack: cost, supplier: $('#rSupplier').value.trim() });
     save(); render();
