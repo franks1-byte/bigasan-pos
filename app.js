@@ -359,13 +359,10 @@
   function renderReport() {
     const day = $('#reportDate').value || dayKey(Date.now());
     const sales = DB.sales.filter(s => dayKey(s.ts) === day);
-    const total = sales.reduce((a, s) => a + s.total, 0);
-    const cost = sales.reduce((a, s) => a + s.lines.reduce((b, l) => b + l.cost, 0), 0);
-    const kilos = sales.reduce((a, s) => a + s.lines.reduce((b, l) => b + l.kg, 0), 0);
-    const by = m => sales.filter(s => s.method === m).reduce((a, s) => a + s.total, 0);
+    const sum = rules.daySummary(sales, DB.payments.filter(p => dayKey(p.ts) === day));
     $('#reportKpis').innerHTML = [
-      ['Sales', peso(total)], ['Gross profit', peso(total - cost)], ['Kilos sold', kg(kilos)],
-      ['Cash', peso(by('cash'))], ['GCash', peso(by('gcash'))], ['Utang', peso(by('utang'))],
+      ['Sales', peso(sum.total)], ['Gross profit', peso(sum.profit)], ['Kilos sold', kg(sum.kilos)],
+      ['Cash', peso(sum.cash)], ['GCash', peso(sum.gcash)], ['Utang', peso(sum.utang)], ['Utang collected', peso(sum.collected)],
     ].map(([k, v]) => `<div class="kpi"><small>${k}</small><strong>${v}</strong></div>`).join('');
     const per = {};
     sales.forEach(s => s.lines.forEach(l => { per[l.name] = (per[l.name] || 0) + l.kg; }));

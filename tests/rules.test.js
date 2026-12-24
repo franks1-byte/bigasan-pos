@@ -46,3 +46,11 @@ test('variety names are unique', () => {
   assert.equal(rules.duplicateVariety('Dinorado', list, 'a'), undefined);   // editing itself
   assert.equal(rules.duplicateVariety('Malagkit', list), undefined);
 });
+
+test('day summary keeps utang payments apart from sales', () => {
+  const line = (kg, cost) => ({ kg, cost });
+  const s = rules.daySummary(
+    [{ method: 'cash', total: 100, lines: [line(2, 80)] }, { method: 'utang', total: 50, lines: [line(1, 40)] }],
+    [{ amt: 200 }]);
+  assert.deepEqual(s, { total: 150, profit: 30, kilos: 3, cash: 100, gcash: 0, utang: 50, collected: 200 });
+});

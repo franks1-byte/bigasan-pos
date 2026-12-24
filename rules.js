@@ -58,7 +58,22 @@
   const duplicateVariety = (name, varieties, editingId) =>
     varieties.find(v => v.id !== editingId && nameKey(v.name) === nameKey(name));
 
-  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety };
+  /** Figures for one day's report. Utang collected is money in, but not a new sale. */
+  function daySummary(sales, payments) {
+    const add = (list, f) => centavos(list.reduce((sum, x) => sum + f(x), 0));
+    const lines = sales.flatMap(s => s.lines);
+    const by = method => add(sales.filter(s => s.method === method), s => s.total);
+    const total = add(sales, s => s.total);
+    return {
+      total,
+      profit: centavos(total - add(lines, l => l.cost)),
+      kilos: add(lines, l => l.kg),
+      cash: by('cash'), gcash: by('gcash'), utang: by('utang'),
+      collected: add(payments, p => p.amt),
+    };
+  }
+
+  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety, daySummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BigasanRules = api;
 })();
