@@ -131,6 +131,15 @@
           <ul class="log" id="salesLog"></ul>
         </div>
       </div>
+      <div class="card backup">
+        <h2 class="card-title">Backup</h2>
+        <p class="muted">Records are saved only in this browser. Download a copy often, and restore it here or on another device.</p>
+        <div class="row-actions">
+          <button class="btn btn-primary btn-sm" id="backupSave" type="button">Download backup</button>
+          <button class="btn btn-ghost btn-sm" id="backupOpen" type="button">Restore backup</button>
+          <input id="backupFile" type="file" accept=".json,application/json" hidden aria-label="Backup file">
+        </div>
+      </div>
     </section>
 
     <!-- BOARD -->

@@ -88,7 +88,23 @@
     ...sales.flatMap(s => s.lines.map(l => [time(s.ts), l.name, l.unit, l.qty, l.kg, l.amount, s.method, s.customer || '', s.ref || ''])),
   ];
 
-  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety, daySummary, toCsv, salesRows };
+  /** Reads a backup file's text. Returns the data, or throws with a message for the user. */
+  function readBackup(text) {
+    let d;
+    try { d = JSON.parse(text); } catch (e) { throw new Error('That file is not a Bigasan POS backup.'); }
+    const lists = ['varieties', 'sales', 'deliveries', 'payments'];
+    if (!d || typeof d !== 'object' || !lists.every(k => Array.isArray(d[k]))) throw new Error('That file is not a Bigasan POS backup.');
+    const number = Number.isFinite;
+    const ok = d.varieties.every(v => v && typeof v.name === 'string' && /^[\w-]+$/.test(v.id) && [v.retail, v.sack, v.stockKg, v.avgCost].every(number))
+      && d.sales.every(s => s && number(s.ts) && number(s.total) && Array.isArray(s.lines) && s.lines.every(l => l && number(l.kg) && number(l.amount) && number(l.cost)))
+      && d.sales.every(s => ['cash', 'gcash'].includes(s.method) || (s.method === 'utang' && typeof s.customer === 'string'))
+      && d.deliveries.every(x => x && number(x.ts) && number(x.sacks) && number(x.costPerSack))
+      && d.payments.every(p => p && number(p.ts) && number(p.amt) && typeof p.customer === 'string');
+    if (!ok) throw new Error('This backup is damaged, so nothing was changed.');
+    return { store: String(d.store || 'Bigasan'), varieties: d.varieties, sales: d.sales, deliveries: d.deliveries, payments: d.payments };
+  }
+
+  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety, daySummary, toCsv, salesRows, readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BigasanRules = api;
 })();

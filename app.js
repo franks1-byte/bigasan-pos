@@ -386,6 +386,22 @@
     download(`bigasan-sales-${day}.csv`, '\ufeff' + rules.toCsv(rules.salesRows(sales, time)), 'text/csv');
   });
 
+  /* ---------- backup ---------- */
+  $('#backupSave').addEventListener('click', () => download(`bigasan-backup-${dayKey(Date.now())}.json`, JSON.stringify(DB, null, 2), 'application/json'));
+  $('#backupOpen').addEventListener('click', () => $('#backupFile').click());
+  $('#backupFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = rules.readBackup(await file.text());
+      if (!confirm(`Replace everything here with this backup (${data.sales.length} sales, ${data.varieties.length} varieties)?`)) return;
+      DB = data; cart = [];
+      save(); render();
+      toast('Backup restored');
+    } catch (err) { toast(err.message); }
+  });
+
   /* ---------- board ---------- */
   function renderBoard() {
     $('#boardTitle').textContent = 'Presyo sa Bugas Karon';

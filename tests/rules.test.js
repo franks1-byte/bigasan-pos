@@ -61,3 +61,16 @@ test('CSV export', () => {
   const rows = rules.salesRows([{ ts: 5, method: 'utang', customer: 'Ana', lines: [{ name: 'Jasmine', unit: 'kg', qty: 2, kg: 2, amount: 116 }] }], t => `t${t}`);
   assert.deepEqual(rows[1], ['t5', 'Jasmine', 'kg', 2, 2, 116, 'utang', 'Ana', '']);
 });
+
+test('backup files are checked before they replace anything', () => {
+  const good = {
+    store: 'S',
+    varieties: [{ id: 'a1', name: 'Jasmine', retail: 58, sack: 2800, stockKg: 10, avgCost: 51 }],
+    sales: [{ ts: 1, method: 'cash', total: 58, lines: [{ kg: 1, amount: 58, cost: 51 }] }],
+    deliveries: [], payments: [],
+  };
+  assert.deepEqual(rules.readBackup(JSON.stringify(good)), good);
+  for (const bad of ['oops', 'null', '[]', '{"sales":[]}']) assert.throws(() => rules.readBackup(bad), /not a Bigasan POS backup/);
+  for (const change of [{ varieties: [{ ...good.varieties[0], stockKg: null }] }, { varieties: [{ ...good.varieties[0], id: '"><b>' }] }, { sales: [{ ts: 1, method: 'card', total: 1, lines: [] }] }])
+    assert.throws(() => rules.readBackup(JSON.stringify({ ...good, ...change })), /damaged/);
+});

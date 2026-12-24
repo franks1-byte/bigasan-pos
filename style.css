@@ -257,3 +257,7 @@ dialog form { display: grid; gap: var(--space-4); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; }
 }
+
+/* backup */
+.backup { margin-top: var(--space-4); }
+.backup .row-actions { margin-top: var(--space-3); justify-content: flex-start; }
