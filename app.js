@@ -280,8 +280,8 @@
     if (editing) Object.assign(editing, { name, retail, sack });
     else DB.varieties.push({ id: uid(), name, retail, sack, stockKg: 0, avgCost: 0 });
     save(); render();
-    toast(editing ? 'Prices updated' : `${name} added — receive a delivery to stock it`);
-    if (sack > retail * SACK_KG) toast('Heads up: sack price is higher than 50 kg at retail');
+    const saved = editing ? 'Prices updated' : `${name} added — receive a delivery to stock it`;
+    toast(sack > retail * SACK_KG ? `${saved}. Heads up: the sack price is higher than 50 kg at retail` : saved);
   });
 
   let recvVar = null;
