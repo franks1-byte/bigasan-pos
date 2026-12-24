@@ -264,7 +264,15 @@
     }
     if (rc) openRecv(rc.dataset.recv);
   });
+  $('#varForm').addEventListener('submit', e => {
+    if (e.submitter?.value !== 'save') return;
+    const twin = rules.duplicateVariety($('#vName').value, DB.varieties, editing?.id);
+    $('#vError').textContent = twin ? `${twin.name} is already on the list. Edit that one instead.` : '';
+    if (twin) e.preventDefault();
+  });
+  $('#vName').addEventListener('input', () => { $('#vError').textContent = ''; });
   $('#varDialog').addEventListener('close', () => {
+    $('#vError').textContent = '';
     if ($('#varDialog').returnValue !== 'save') return;
     const name = $('#vName').value.trim();
     const retail = +$('#vRetail').value; const sack = +$('#vSack').value;

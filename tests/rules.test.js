@@ -39,3 +39,10 @@ test('one utang account per customer, however the name is typed', () => {
   assert.equal(rules.customerName('manang  LORNA', ['Manang Lorna']), 'Manang Lorna');
   assert.equal(rules.customerName(' Aling  Nena ', []), 'Aling Nena');
 });
+
+test('variety names are unique', () => {
+  const list = [{ id: 'a', name: 'Dinorado' }, { id: 'b', name: 'Jasmine' }];
+  assert.equal(rules.duplicateVariety(' dinorado', list).id, 'a');
+  assert.equal(rules.duplicateVariety('Dinorado', list, 'a'), undefined);   // editing itself
+  assert.equal(rules.duplicateVariety('Malagkit', list), undefined);
+});

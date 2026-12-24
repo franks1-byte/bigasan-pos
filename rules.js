@@ -54,7 +54,11 @@
     return [...map.values()].map(a => ({ ...a, bal: centavos(a.owed - a.paid) })).sort((a, b) => b.bal - a.bal);
   }
 
-  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances };
+  /** Another variety that already uses this name (the report adds kilos up by name). */
+  const duplicateVariety = (name, varieties, editingId) =>
+    varieties.find(v => v.id !== editingId && nameKey(v.name) === nameKey(name));
+
+  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BigasanRules = api;
 })();
