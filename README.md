@@ -11,8 +11,8 @@ A point-of-sale web app for a neighborhood rice retailer (bigasan). Sell by the 
 | **Benta (POS)** | Tap a variety → choose kilos (quick 1/2/3/5/10/25 kg buttons) or whole sacks. The sack price shows how much the buyer saves vs. per-kilo. You can't sell more than you have in stock. |
 | **Payments** | Cash with automatic sukli (change), GCash with 13-digit reference check, or Utang to a named customer. |
 | **Stock** | Kilos on hand per variety, low-stock badge under 25 kg, retail vs. sack price, and margin per kilo. **Receive delivery** updates a *weighted average cost*, so profit stays correct even when supplier prices change. |
-| **Utang** | Running balance per customer, history of purchases and payments, record partial payments (can't overpay). |
-| **Report** | Sales, gross profit, kilos sold, and cash / GCash / utang split for any day, plus kilos sold per variety. |
+| **Utang** | One running balance per customer (however the name is typed), history of purchases and payments, record partial payments (can't overpay). |
+| **Report** | Sales, gross profit, kilos sold, and cash / GCash / utang split and utang collected for any day, plus kilos sold per variety. Download the day's sales as CSV, or back up and restore all records. |
 | **Price board** | A big, high-contrast "Presyo sa Bugas Karon" screen for a TV or tablet facing customers — full-screen mode included. Out-of-stock varieties are struck through. |
 
 ## Design system
@@ -39,7 +39,15 @@ Open `index.html` in any browser, or visit the live demo. Data is saved in your 
 index.html   page structure and dialogs
 tokens.css   design tokens (primitive → semantic → component)
 style.css    layout and components (tokens only)
-app.js       POS, stock, utang, report and price-board logic
+rules.js     prices, stock, utang and report math (no page access)
+app.js       screens and events
+tests/       tests for rules.js
+```
+
+## Tests
+
+```bash
+npm test   # 9 tests, Node 22+, nothing to install
 ```
 
 ## Tech
