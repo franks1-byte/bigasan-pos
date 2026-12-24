@@ -73,7 +73,22 @@
     };
   }
 
-  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety, daySummary };
+  /** Rows to CSV text. Cells that a spreadsheet would run as a formula are made plain text. */
+  function toCsv(rows) {
+    const cell = v => {
+      let s = String(v ?? '');
+      if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  const salesRows = (sales, time) => [
+    ['Time', 'Variety', 'Unit', 'Qty', 'Kilos', 'Amount', 'Payment', 'Customer', 'GCash ref'],
+    ...sales.flatMap(s => s.lines.map(l => [time(s.ts), l.name, l.unit, l.qty, l.kg, l.amount, s.method, s.customer || '', s.ref || ''])),
+  ];
+
+  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances, duplicateVariety, daySummary, toCsv, salesRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BigasanRules = api;
 })();

@@ -54,3 +54,10 @@ test('day summary keeps utang payments apart from sales', () => {
     [{ amt: 200 }]);
   assert.deepEqual(s, { total: 150, profit: 30, kilos: 3, cash: 100, gcash: 0, utang: 50, collected: 200 });
 });
+
+test('CSV export', () => {
+  assert.equal(rules.toCsv([['a', 1.5], ['say "hi", ok', -2]]), 'a,1.5\r\n"say ""hi"", ok",-2\r\n');
+  assert.equal(rules.toCsv([['=1+1']]), "'=1+1\r\n");
+  const rows = rules.salesRows([{ ts: 5, method: 'utang', customer: 'Ana', lines: [{ name: 'Jasmine', unit: 'kg', qty: 2, kg: 2, amount: 116 }] }], t => `t${t}`);
+  assert.deepEqual(rows[1], ['t5', 'Jasmine', 'kg', 2, 2, 116, 'utang', 'Ana', '']);
+});

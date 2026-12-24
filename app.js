@@ -372,6 +372,19 @@
     $('#salesLog').innerHTML = sales.length ? sales.slice().sort((a, b) => b.ts - a.ts).map(s => `<li><span>${time(s.ts)} · ${s.lines.map(l => esc(l.name)).join(', ')} · ${s.method === 'utang' ? 'Utang – ' + esc(s.customer) : s.method === 'gcash' ? 'GCash' : 'Cash'}</span><strong>${peso(s.total)}</strong></li>`).join('') : '<li><span>No sales on this day.</span></li>';
   }
   $('#reportDate').addEventListener('change', renderReport);
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $('#exportCsv').addEventListener('click', () => {
+    const day = $('#reportDate').value || dayKey(Date.now());
+    const sales = DB.sales.filter(s => dayKey(s.ts) === day);
+    if (!sales.length) { toast('No sales on this day to download'); return; }
+    download(`bigasan-sales-${day}.csv`, '\ufeff' + rules.toCsv(rules.salesRows(sales, time)), 'text/csv');
+  });
 
   /* ---------- board ---------- */
   function renderBoard() {
