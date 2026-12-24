@@ -24,7 +24,37 @@
     return kilos(unit, qty) > leftKg ? 'stock' : '';
   }
 
-  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError };
+  /** "  kuya   BOYET " and "Kuya Boyet" are the same person. */
+  const nameKey = name => String(name).trim().replace(/\s+/g, ' ').toLowerCase();
+
+  /** The spelling already on record for this customer, or the tidied new name. */
+  function customerName(name, known) {
+    const key = nameKey(name);
+    return known.find(k => nameKey(k) === key) || String(name).trim().replace(/\s+/g, ' ');
+  }
+
+  /** Utang owed and paid per customer, highest balance first. */
+  function balances(sales, payments) {
+    const map = new Map();
+    const account = name => {
+      const key = nameKey(name);
+      if (!map.has(key)) map.set(key, { name, owed: 0, paid: 0, history: [] });
+      return map.get(key);
+    };
+    sales.filter(s => s.method === 'utang').forEach(s => {
+      const a = account(s.customer);
+      a.owed += s.total;
+      a.history.push({ ts: s.ts, lines: s.lines, amt: s.total });
+    });
+    payments.forEach(p => {
+      const a = account(p.customer);
+      a.paid += p.amt;
+      a.history.push({ ts: p.ts, lines: null, amt: -p.amt });
+    });
+    return [...map.values()].map(a => ({ ...a, bal: centavos(a.owed - a.paid) })).sort((a, b) => b.bal - a.bal);
+  }
+
+  const api = { SACK_KG, kilos, centavos, amount, orderTotal, averageCost, quantityError, nameKey, customerName, balances };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BigasanRules = api;
 })();

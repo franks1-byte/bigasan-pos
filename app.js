@@ -159,7 +159,7 @@
     const total = rules.orderTotal(lines);
     const s = { id: uid(), ts: Date.now(), lines, total, method: m };
     if (m === 'gcash') s.ref = $('#gcashRef').value.trim();
-    if (m === 'utang') s.customer = $('#utangName').value.trim();
+    if (m === 'utang') s.customer = rules.customerName($('#utangName').value, balances().map(b => b.name));
     lines.forEach(l => { const v = byId(l.vid); v.stockKg = Math.max(0, Math.round((v.stockKg - l.kg) * 100) / 100); });
     DB.sales.push(s);
     save();
@@ -307,20 +307,8 @@
   });
 
   /* ---------- utang ---------- */
-  function balances() {
-    const map = {};
-    DB.sales.filter(s => s.method === 'utang').forEach(s => {
-      const m = map[s.customer] || (map[s.customer] = { name: s.customer, owed: 0, paid: 0, history: [] });
-      m.owed += s.total;
-      m.history.push({ ts: s.ts, text: s.lines.map(l => `${l.name} ${kg(l.kg)}`).join(', '), amt: s.total });
-    });
-    DB.payments.forEach(p => {
-      const m = map[p.customer] || (map[p.customer] = { name: p.customer, owed: 0, paid: 0, history: [] });
-      m.paid += p.amt;
-      m.history.push({ ts: p.ts, text: 'Payment', amt: -p.amt });
-    });
-    return Object.values(map).map(m => ({ ...m, bal: Math.round((m.owed - m.paid) * 100) / 100 })).sort((a, b) => b.bal - a.bal);
-  }
+  const balances = () => rules.balances(DB.sales, DB.payments);
+  const historyText = h => (h.lines ? h.lines.map(l => `${l.name} ${kg(l.kg)}`).join(', ') : 'Payment');
   function renderUtang() {
     const list = balances();
     const open = list.filter(m => m.bal > 0);
@@ -332,7 +320,7 @@
     $('#customerList').innerHTML = list.map(m => `<option value="${esc(m.name)}">`).join('');
     $('#utangList').innerHTML = list.length ? list.map(m => `<article class="card utang-card">
       <div class="utang-top"><h2>${esc(m.name)}</h2><span class="utang-bal ${m.bal <= 0 ? 'paid' : ''}">${m.bal <= 0 ? 'Paid' : peso(m.bal)}</span></div>
-      <ul class="log">${m.history.sort((a, b) => b.ts - a.ts).slice(0, 4).map(h => `<li><span>${new Date(h.ts).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} · ${esc(h.text)}</span><strong>${h.amt < 0 ? '−' + peso(-h.amt) : peso(h.amt)}</strong></li>`).join('')}</ul>
+      <ul class="log">${m.history.sort((a, b) => b.ts - a.ts).slice(0, 4).map(h => `<li><span>${new Date(h.ts).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} · ${esc(historyText(h))}</span><strong>${h.amt < 0 ? '−' + peso(-h.amt) : peso(h.amt)}</strong></li>`).join('')}</ul>
       ${m.bal > 0 ? `<button class="btn btn-ghost btn-sm" type="button" data-pay="${esc(m.name)}">Record payment</button>` : ''}
     </article>`).join('') : '<p class="muted">No utang yet. Sales marked "Utang" show up here.</p>';
   }

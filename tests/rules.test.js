@@ -29,3 +29,13 @@ test('exact cash is enough even with centavo prices', () => {
   assert.equal(rules.orderTotal(lines), 193.6);
   assert.equal(rules.amount({ retail: 45.5 }, 'kg', 0.25), 11.38);
 });
+
+test('one utang account per customer, however the name is typed', () => {
+  const sale = (customer, total) => ({ method: 'utang', customer, total, ts: 1, lines: [] });
+  const list = rules.balances([sale('Kuya Boyet', 100), sale(' kuya  boyet', 50.5), { method: 'cash', total: 999 }], [{ customer: 'KUYA BOYET', amt: 30, ts: 2 }]);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'Kuya Boyet');
+  assert.equal(list[0].bal, 120.5);
+  assert.equal(rules.customerName('manang  LORNA', ['Manang Lorna']), 'Manang Lorna');
+  assert.equal(rules.customerName(' Aling  Nena ', []), 'Aling Nena');
+});
